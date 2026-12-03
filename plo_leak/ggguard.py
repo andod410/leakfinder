@@ -20,10 +20,11 @@ import threading
 import time
 
 INTERVAL = 5.0
-# 2.87.1 (Andreas 2026-11-22): körs GG när programmet startas frågar kommandofönstret om du vill starta ändå (j/n).
-# Programmet stängs inte heller när GG startas senare. Solverdata (Solver, Träna, Översikt) visas fortfarande aldrig
-# medan GG körs – solver_gate i web.py och sidspärren i webbläsaren. Nattkörningen (ingen som kan svara) stoppas som förut.
-ASK_ON_START = True
+# 2.87.1 (Andreas 2026-11-22) frågade kommandofönstret om du ville starta ändå (j/n) och stängde inte programmet när
+# GG startades. 2.90 (Andreas 2026-12-03): spärren är aktiv igen – ingen fråga, programmet vägrar starta och stänger
+# sig (även arbetsprocesserna, se _kill_children) om GG startas. Frågekoden finns kvar bakom ASK_ON_START.
+ASK_ON_START = False   # 2.90 (Andreas 2026-12-03 "GG-spärren kan du aktivera"): ingen fråga – programmet vägrar starta
+#                      när GG körs och stänger sig om GG startas (vakten i web.main körs med kill=True).
 MESSAGE = ("GG-klienten körs. Leakfinder får inte köras samtidigt som GG (GG:s regler från 1 dec 2026). "
            "Stäng GG helt och starta Leakfinder igen. Stäng också PLO Trainer-fliken och andra pokerprogram innan du startar GG.")
 STATE = {"started": False, "stopped_by_gg": False, "override": False}
@@ -104,16 +105,43 @@ def refuse_if_gg(status_fn=None, ask_fn=None) -> bool:
     return False
 
 
+def _kill_children() -> int:
+    """2.90 (granskningen): os._exit stänger bara huvudprocessen – nattberäkningens och förberäkningens arbetsprocesser
+    (multiprocessing/ProcessPoolExecutor) levde kvar och räknade klart medan GG körde. Döda dem först.
+    Svar: antal processer som fick kill."""
+    n = 0
+    try:
+        import multiprocessing as mp
+        kids = mp.active_children()
+        for p in kids:
+            try:
+                p.kill()
+                n += 1
+            except Exception:
+                pass
+        for p in kids:
+            try:
+                p.join(timeout=2)
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return n
+
+
 def start(status_fn=None, exit_fn=None, interval: float = INTERVAL, kill: bool = True) -> threading.Thread | None:
     """Starta vakten (en gång per process). exit_fn anropas när GG upptäcks; standard = avsluta processen direkt."""
     if STATE["started"]:
         return None
+    if status_fn is None and os.environ.get("PYTEST_CURRENT_TEST"):
+        return None   # 2.90: aldrig en riktig vakt i testerna (ett test som låtsas att GG körs skulle annars avsluta pytest)
     STATE["started"] = True
     fn = status_fn or _status
 
     def _exit():
         STATE["stopped_by_gg"] = True
         print("\n" + "=" * 70 + "\nGG-klienten startades – Leakfinder stänger sig nu.\n" + "=" * 70, flush=True)
+        _kill_children()
         os._exit(0)
 
     ex = exit_fn or _exit

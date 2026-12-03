@@ -52,4 +52,4 @@ def test_pages_reload_at_most_once_per_minute():
 
 def test_version():
     import plo_leak
-    assert plo_leak.__version__.startswith("2.89")
+    assert tuple(int(x) for x in plo_leak.__version__.split(".")) >= (2, 89, 1)  # 2.90: senare versioner godkänns

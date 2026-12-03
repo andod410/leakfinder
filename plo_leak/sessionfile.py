@@ -40,6 +40,18 @@ def _cards(cs) -> str:
     return " ".join(card_str(c)[:-1] + SUIT4.get(c[1], c[1]) for c in sorted(cs or [], key=lambda c: (-c[0], c[1])))
 
 
+def _board(cs) -> str:
+    """2.90: bordet i spelordning, uppdelat "flop · turn · river" (tidigare sorterat efter valör, vilket gjorde
+    gatorna oläsbara – hittat 2026-11-24, OM118118031)."""
+    from .cards import card_str
+    cs = list(cs or [])
+    if not cs:
+        return "–"
+    f = lambda c: card_str(c)[:-1] + SUIT4.get(c[1], c[1])
+    parts = [" ".join(f(c) for c in cs[:3])] + [f(c) for c in cs[3:5]]
+    return " · ".join(parts)
+
+
 # 2.72: fyrfärgslek i alla handexempel – spader svart, hjärter röd, ruter blå, klöver grön (Andreas 2026-11-14)
 SUIT4 = {"s": "♠️", "h": "♥️", "d": "🔷", "c": "☘️"}
 
@@ -248,6 +260,12 @@ def _build(st, sess: dict, hero: str, rules_doc: dict | None = None, hours: list
         out += ["## Regelbrott per regel", "| Regel | Tillfällen | Brott | Kostnad |", "|---|---|---|---|"]
         out += [f"| {x['title']} | {x['opps']} | {x['dev']} | {x['cost']:+.1f} bb |" for x in sess["per_rule"]]
         out.append("")
+    if facit is not None:  # 2.90: preflop mot solvern per session
+        try:
+            from .solversession import markdown, session_report
+            out += markdown(session_report(st, facit, int(sess["t0"]), int(sess["t1"]), sess.get("_parts")), _cards)
+        except Exception as e:
+            out += [f"(Preflop mot solvern kunde inte räknas: {type(e).__name__}: {e})", ""]
     top = top_pots(H, r, sess.get("_top"))
     MIS = []
     rules = (rules_doc or {}).get("rules") or []
@@ -264,7 +282,7 @@ def _build(st, sess: dict, hero: str, rules_doc: dict | None = None, hours: list
             out += ["(handen finns inte i databasen)", ""]
             continue
         hole = h.hole.get(hero) or []
-        out.append(f"- Dina kort: {_cards(hole)} · bord: {_cards(h.board) if h.board else '–'} · ${h.sb:g}/${h.bb:g}")
+        out.append(f"- Dina kort: {_cards(hole)} · bord: {_board(h.board)}{' (spelad två gånger – första omgången visas)' if getattr(h, 'run_twice', False) else ''} · ${h.sb:g}/${h.bb:g}")
         ai = int(H["ai_st"][hx])
         if ai >= 0:
             out.append(f"- All-in på {['preflop', 'flop', 'turn', 'river'][ai]} med {100 * float(H['ai_eq'][hx]):.0f} % equity")

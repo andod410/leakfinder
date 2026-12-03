@@ -27,4 +27,4 @@ def test_overview_without_solver_file_has_no_marker(monkeypatch, tmp_path):
 
 def test_version():
     import plo_leak
-    assert plo_leak.__version__ == "2.89.2"
+    assert tuple(int(x) for x in plo_leak.__version__.split(".")) >= (2, 89, 2)  # 2.90: senare versioner godkänns

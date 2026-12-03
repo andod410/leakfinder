@@ -78,6 +78,27 @@ tr.focusrow td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 <div class="note">Regelföljningen är det du styr över och säger mycket redan efter en kort session. Resultatet svänger för mycket för att säga något om en enskild session – döm inte sessionen efter det.</div>
 {% if sess_chart %}<div style="margin-top:14px">{{ unitcharts(sess_chart, sess_chart_money, "sess-chart", "Sessionen hand för hand", note="Faktiskt resultat, all-in EV och all-in EV inkl. rakeback (procentsatserna från Översikt) under sessionen. Tryck på en linje för att visa eller dölja den.") }}</div>{% endif %}
 
+{% if sess_solver and sess_solver.n %}{% set R = sess_solver %}<span data-solver-page hidden></span>
+<div class="panel scroll" style="margin-top:14px">
+  <div class="card-h"><b>Preflop mot solvern</b><span class="note" style="margin:0">fold / syn eller limp / höj · solvern = snittet för händerna du fick</span></div>
+  <table class="tbl"><tr><th>Läge</th><th class="n">Beslut</th><th>Du i passet</th><th>Solvern</th><th>Ditt snitt</th></tr>
+  {% for x in R.nodes %}<tr><td>{{ x.label }}</td><td class="n">{{ x.n }}</td><td>{{ x.du|map('round')|map('int')|join(' / ') }} %</td><td>{{ x.sol|map('round')|map('int')|join(' / ') }} %</td><td>{{ x.avg|map('round')|map('int')|join(' / ') }} % <small class="note">n = {{ x.n_avg }}</small></td></tr>{% endfor %}
+  </table>
+  <div class="note">Avvikelser: {{ R.n_fel }} klara fel (solvern gör handlingen &lt; 1 %: {{ R.n_fel_play }} spelade, {{ R.n_fel_fold }} foldade) · {{ R.n_play }} spelade som solvern spelar &lt; 10 %{% if R.n_play %}, resultat mot fold {{ R.res_play|signed(1) }} bb{% if R.res_ci is not none %} ± {{ '%.0f'|format(R.res_ci) }} bb (95 %){% endif %}{% endif %} · {{ R.n_fold }} foldade som solvern spelar &gt; 70 %. Resultatet är mot fold, inte mot solverns vanligaste handling, och säger lite i ett enskilt pass.</div>
+  {% if R.devs %}<table class="tbl"><tr><th>Hand</th><th>Läge</th><th>Grupp</th><th>Solvern f/s/h</th><th>Du</th><th>Typ</th><th class="n">Mot fold</th></tr>
+  {% for d in R.devs %}<tr><td>{{ d.id }}</td><td>{{ d.label }}</td><td>{{ d.group or '–' }}</td><td>{{ d.sol|map('round')|map('int')|join(' / ') }} %</td><td>{{ d.act }}</td><td>{{ 'klart fel' if d.kind == 'fel' else d.kind }}</td><td class="n">{{ (d.delta|signed(1) ~ ' bb') if d.delta is not none else '–' }}</td></tr>{% endfor %}
+  </table>{% endif %}
+  {% if R.mix %}<div class="card-h" style="margin-top:10px"><b>Blandning per handgrupp</b><span class="note" style="margin:0">senaste {{ R.mix_days }} dagarna · grövre grupper du fick i passet · minst 20 beslut · ⚠ = ditt 95 %-intervall helt utanför solvern ± 10 procentenheter</span></div>
+  <table class="tbl"><tr><th>Läge</th><th>Grupp</th><th class="n">n</th><th>Du f/s/h</th><th>Solvern f/s/h</th><th>Största skillnad (ditt 95 %-intervall)</th></tr>
+  {% for x in R.mix %}<tr><td>{{ x.label }}</td><td>{{ x.group }}</td><td class="n">{{ x.n }}</td><td>{{ x.du|map('round')|map('int')|join(' / ') }} %</td><td>{{ x.sol|map('round')|map('int')|join(' / ') }} %</td><td>{{ '⚠ ' if x.flag else '' }}{{ x.maxact }} {{ x.maxsign }}{{ '%.0f'|format(x.maxdiff) }} ({{ '%.0f'|format(x.lo) }}–{{ '%.0f'|format(x.hi) }} %)</td></tr>{% endfor %}
+  </table>{% endif %}
+  {% if R.weeks %}<div class="card-h" style="margin-top:10px"><b>Per 7 dygn</b><span class="note" style="margin:0">hela databasen</span></div>
+  <table class="tbl"><tr><th>Period</th><th class="n">Händer</th><th class="n">Avvikelser/100</th><th class="n">Klara fel/100</th><th class="n">Resultat spelade avvikelser</th></tr>
+  {% for w in R.weeks %}<tr><td>{{ w.from }}–{{ w.to }}</td><td class="n">{{ w.hands }}</td><td class="n">{{ '%.1f'|format(w.dev100) }}</td><td class="n">{{ '%.1f'|format(w.fel100) }}</td><td class="n">{{ w.res|signed(1) }} bb</td></tr>{% endfor %}
+  </table>{% endif %}
+  <div class="note">Solvern jämförs per handgrupp (snittet i gruppen), inte hand för hand. Triss/fyrtal på hand, straddle och limpare finns inte i solvern.</div>
+</div>
+{% endif %}
 <div class="panel scroll" style="margin-top:14px">
   <div class="card-h"><b>Regel för regel</b><span class="note" style="margin:0">strecket = ditt snitt hittills</span></div>
   {% if s.per_rule %}

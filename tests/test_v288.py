@@ -102,4 +102,4 @@ def test_kpi_cells_in_templates():
 
 def test_version():
     import plo_leak
-    assert plo_leak.__version__.startswith("2.8")
+    assert tuple(int(x) for x in plo_leak.__version__.split(".")) >= (2, 88)  # 2.90: senare versioner godkänns

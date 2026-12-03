@@ -685,6 +685,12 @@ def _session_calc(V, key: str, D) -> dict:
             extra["sess_long"] = solverfacit.long_session_flag(V["C"]["st"], D, int(extra["sess"]["t0"]), int(extra["sess"]["t1"]))
         except Exception:
             extra["sess_facit"] = extra["sess_long"] = None
+        try:  # 2.90: preflop mot solvern per session (D finns bara när solvergrinden är öppen, dvs. GG stängt)
+            from . import solversession
+            extra["sess_solver"] = solversession.session_report(V["C"]["st"], D, int(extra["sess"]["t0"]),
+                                                                int(extra["sess"]["t1"])) if D is not None else None
+        except Exception:
+            extra["sess_solver"] = None
         from .sessionfile import session_hands
         try:
             extra["sess_hands"] = session_hands(V["C"]["st"], extra["sess"], {"rules": fu.get("rules") or []})
@@ -1230,10 +1236,10 @@ def _gg_confirm_page(name: str):
     """2.87.3 (Andreas 23 nov): när GG körs får du alltid välja – en bekräftelse i stället för spärr."""
     from markupsafe import escape
     n = escape(name)
-    html = f"""<!doctype html><meta charset="utf-8"><title>GG körs</title>
+    html = f"""<!doctype html><meta charset="utf-8"><title>GG körs eller okänt</title>
 <body style="font-family:system-ui,sans-serif;background:#111418;color:#e6e6e6;max-width:640px;margin:60px auto;line-height:1.5">
-<h2>GG-klienten körs</h2>
-<p>Filen <b>{n}</b> kan innehålla rader från solvern (i sessionsfilen). Enligt din egen regel ska solverdata inte
+<h2>GG-klienten körs – eller det gick inte att kontrollera</h2>
+<p>Filen <b>{n}</b> kan innehålla rader från solvern (i sessionsfilen) om solverdelen är öppen. Enligt din egen regel ska solverdata inte
 synas medan du spelar, och från 1 dec 2026 förbjuder GG tredjepartsprogram som körs samtidigt som klienten.</p>
 <p>Du väljer själv:</p>
 <p><a href="?ok=1" style="background:#3b82f6;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none">Ladda ner ändå</a>
@@ -2267,7 +2273,7 @@ def main():
     from .jobs import MANAGER
     watch.ON_NEW = _auto_update
     watch.start(get_db, MANAGER.run_lock)
-    ggguard.start(kill=False)   # 2.87.1: webbprogrammet stängs inte när GG startas
+    ggguard.start(kill=True)    # 2.90: GG-spärren aktiv igen – programmet stänger sig när GG startas
     print(f"PLO-läckfinnaren version {__version__} körs på {url}  (stäng fönstret för att avsluta)")
     if a.open:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()

@@ -43,6 +43,7 @@ def main(argv=None) -> int:
     from . import ggguard
     if ggguard.refuse_if_gg():
         return 2
+    ggguard.start()   # 2.90: stäng också om GG startas medan kommandoradsversionen räknar
     print(f"PLO-läckfinnare version {__version__}")
     from datetime import datetime
     for d in (a.fran, a.till):

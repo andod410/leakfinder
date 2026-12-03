@@ -39,8 +39,10 @@ def test_web_and_nightly_call_guard():
 
 
 def test_start_question_when_gg_runs(monkeypatch):
-    """2.87.1: GG körs vid start → fråga j/n i kommandofönstret."""
+    """2.87.1: GG körs vid start → fråga j/n i kommandofönstret (2.90: frågan är avstängd som standard,
+    men koden finns kvar – testas med ASK_ON_START påslaget)."""
     monkeypatch.setattr(ggguard, "dev_mode", lambda: False)
+    monkeypatch.setattr(ggguard, "ASK_ON_START", True)
     ggguard.reset_for_tests()
     assert ggguard.refuse_if_gg(lambda: "ja", ask_fn=lambda q: "j") is False and ggguard.STATE["override"]
     ggguard.reset_for_tests()

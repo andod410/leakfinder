@@ -66,8 +66,12 @@ def _vpip_dev(H, r):
     return v - mean[inv]
 
 
-def _breaks(st, rules_doc, r):
-    """Väntad kostnad (bb, negativ) och 1/0 för regelbrott per rad i r."""
+def _breaks(st, rules_doc, r, careful: bool = True):
+    """Väntad kostnad (bb, negativ) och 1/0 för regelbrott per rad i r.
+
+    careful=True: försiktig (krympt) kostnad per regel – för sessionslängdens fokuspunkt, så att den inte räknas
+    dubbelt med reglerna. careful=False (2.90): regelns kostnad, samma som sessionens "Väntad kostnad av brotten"
+    och tabellen per regel (sessions.py), så att Timme för timme summerar till samma tal."""
     from .practice import broke_mask, careful_costs, first_rows, violation_index
     H = st.ft.H
     cost = np.zeros(len(r))
@@ -77,15 +81,21 @@ def _breaks(st, rules_doc, r):
     if not rules or pre is None or pre.ft is None or not len(pre):
         return cost, brk
     vi = violation_index(rules, pre)
-    m = first_rows(pre) & (vi >= 0) & broke_mask(rules, pre, vi)
-    idx = np.flatnonzero(m)
-    _, firsts = np.unique(pre.hidx[idx], return_index=True)
-    idx = idx[firsts]
+    if careful:
+        m = first_rows(pre) & (vi >= 0) & broke_mask(rules, pre, vi)
+        idx = np.flatnonzero(m)
+        _, firsts = np.unique(pre.hidx[idx], return_index=True)
+        idx = idx[firsts]
+    else:  # 2.90: exakt samma urval som sessions.session_table – första beslut där en regel gäller, sedan brott
+        idx = np.flatnonzero(first_rows(pre) & (vi >= 0))
+        _, firsts = np.unique(pre.hidx[idx], return_index=True)
+        idx = idx[firsts]
+        idx = idx[broke_mask(rules, pre, vi)[idx]]
     pos = np.full(st.ft.n, -1, np.int64)
     pos[r] = np.arange(len(r))
     k = pos[pre.hidx[idx]]
     ok = k >= 0
-    rc = careful_costs(rules, pre, vi)
+    rc = careful_costs(rules, pre, vi) if careful else np.array([float(x.get("cost") or 0.0) for x in rules] or [0.0])
     cost[k[ok]] = rc[vi[idx][ok]]
     brk[k[ok]] = 1.0
     return cost, brk
@@ -161,7 +171,7 @@ def session_hours(st, rules_doc, t0: int, t1: int) -> list:
     if not m.any():
         return []
     dv = _vpip_dev(H, r)
-    cost, brk = _breaks(st, rules_doc, r)
+    cost, brk = _breaks(st, rules_doc, r, careful=False)   # 2.90: samma kostnad som tabellen per regel
     out = []
     hrs = np.floor(t_in[m]).astype(int)
     for hh in np.unique(hrs):

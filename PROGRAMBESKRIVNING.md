@@ -558,6 +558,15 @@ Se ANDRINGAR_2.81.md: fasta avläsningar (seqtest.py, 20/40/80 pass), order_hash
 
 ---
 
+### 7.5 Preflop mot solvern per session (`solversession.py`, 2.90)
+- Underlag: `solverfacit.build` – ett beslut per rad i solverlägena med solverns [fold, syn, höj] för handens grupp.
+- **Per läge:** din fördelning i passet, solverns snitt av frekvenserna för just de händer du fick i passet, och ditt snitt i hela urvalet.
+- **Avvikelser:** spelad hand där solvern gör handlingen < 10 %; klart fel = solvern gör din handling < 1 % (spelad eller foldad, samma som `solverfacit`); foldad hand där solvern spelar > 70 %. Resultat mot fold = all-in EV + insatt före beslutet; summan för passets spelade avvikelser visas med 95 %-felmarginal 1,96 · s · √n (händerna antas oberoende).
+- **Blandning per handgrupp:** grövre grupp (`D["g2"]`: par/färger · struktur), senaste 60 dagarna före passets slut, minst 20 beslut. Flagga när ditt 95 %-intervall (Wilson) för någon handling ligger helt utanför solverns snitt ± 10 procentenheter.
+- **Historik:** fönster om 7 dygn bakåt från sista beslutet; händer per fönster räknas med samma urval (`st.mask`).
+- **Timme för timme** (`fatigue.session_hours`) använder från 2.90 regelns kostnad och samma urval som `sessions.session_table`, så summan blir densamma som sessionens väntade kostnad. Fokuspunkten för sessionslängd använder fortfarande den försiktiga kostnaden (7.2).
+- **GG-spärren** (`ggguard.py`): programmet vägrar starta när GG körs och stänger sig – även arbetsprocesserna – om GG startas (webb, nattkörning och kommandorad).
+
 ## 8. Nattberäkningar
 
 ### 8.1 v1 (`night.py`)
