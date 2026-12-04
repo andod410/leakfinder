@@ -170,6 +170,15 @@ def _sum_ci(x: np.ndarray) -> float | None:
     return float(1.96 * np.std(x, ddof=1) * np.sqrt(len(x)))
 
 
+def _cards_txt(cards) -> str:
+    """Korten i fyrfärg (samma som sessionsfilen)."""
+    try:
+        from .sessionfile import _cards
+        return _cards(cards)
+    except Exception:
+        return ""
+
+
 def session_report(st, D, t0: int, t1: int, parts=None) -> dict | None:
     """Allt för passet. None om solverfacit saknas."""
     from .facts import decode_cards
@@ -194,7 +203,8 @@ def session_report(st, D, t0: int, t1: int, parts=None) -> dict | None:
     for k in np.flatnonzero(m & (pdev | fdev)):
         nd = ALL_NODES[int(node[k])]
         j = int(D["hidx"][k])
-        devs.append({"id": str(H["id"][j]), "ts": int(D["ts"][k]), "cards": decode_cards(H["hole"][j]),
+        cards = decode_cards(H["hole"][j])
+        devs.append({"id": str(H["id"][j]), "ts": int(D["ts"][k]), "cards": cards, "cards_txt": _cards_txt(cards),
                      "label": NODE_LABEL.get(nd, nd), "group": D["lab"][k], "sol": [float(x) for x in sf[k]],
                      "act": act_names(nd)[int(act[k])], "names": act_names(nd),
                      "kind": "fel" if pfel[k] else ("spelad" if pdev[k] else "foldad"),

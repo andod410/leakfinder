@@ -263,7 +263,8 @@ def _build(st, sess: dict, hero: str, rules_doc: dict | None = None, hours: list
     if facit is not None:  # 2.90: preflop mot solvern per session
         try:
             from .solversession import markdown, session_report
-            out += markdown(session_report(st, facit, int(sess["t0"]), int(sess["t1"]), sess.get("_parts")), _cards)
+            out += markdown(session_report(st, facit, int(sess["t0"]), int(sess["t1"]), sess.get("_parts")), _cards,
+                            history=not sess.get("_no_history"))   # 2.91: veckotabellen en gång per fil
         except Exception as e:
             out += [f"(Preflop mot solvern kunde inte räknas: {type(e).__name__}: {e})", ""]
     top = top_pots(H, r, sess.get("_top"))
@@ -450,6 +451,8 @@ def _build_multi(st, sessions: list, hero: str, rules_doc: dict | None = None, h
         out += ["---", "", text.strip(), ""]
         return "\n".join(out)
     for i, s in enumerate(sessions, 1):
+        if i > 1:
+            s = dict(s, _no_history=True)
         text = _build(st, s, hero, rules_doc, (hours_list or [None] * len(sessions))[i - 1], version, coach, facit)
         if text.startswith(PROMPT):
             text = text[len(PROMPT):]

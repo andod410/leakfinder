@@ -36,4 +36,4 @@
      PROGRAMBESKRIVNING (ny 7.5) uppdaterade.
 5. Tester: `tests/test_v290.py` (avvikelsegränserna, blandningen 10/90, sessionsfönster och delpass, summor, bordet,
    timtabellen mot sessionens kostnad på riktiga händer, GG-spärren, sidan och filen med och utan GG, klara fel
-   bland foldar, Wilson-flaggan, veckor utan beslut, pass utan beslut, arbetsprocesserna). Hela sviten: 342 godkända.
+   bland foldar, Wilson-flaggan, veckor utan beslut, pass utan beslut, arbetsprocesserna). Hela sviten för 2.90: 342 godkända.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sv" data-theme="dark">
+<html lang="{{ lang if lang is defined and lang else 'sv' }}" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -36,7 +36,8 @@
       {%- if key == 'folj' and nav_vid and fu is defined and fu and fu.total.opps %}<span class="cnt{{ ' ok' if fu.total.rate < 2 else '' }}">{{ '%.0f'|format(fu.total.rate) }} %</span>{% endif -%}
     </a>
     {% endfor %}{% endfor %}
-    <div class="side-foot"><span title="Leakfinder stänger sig själv om GG startas. Stäng också PLO Trainer-fliken och andra pokerprogram innan du startar GG.">🛑 Stängs när GG startar</span><button type="button" id="theme-t" title="Byt mellan mörkt och ljust tema">Ljust tema</button></div>
+    <div class="side-foot"><span title="Leakfinder stänger sig själv om GG startas. Stäng också PLO Trainer-fliken och andra pokerprogram innan du startar GG.">🛑 Stängs när GG startar</span><button type="button" id="theme-t" title="Byt mellan mörkt och ljust tema">Ljust tema</button>
+      {% if langs is defined and langs %}<form method="post" action="/sprak" class="lang-f" style="margin-top:6px"><input type="hidden" name="back" value="{{ back_url or '/' }}"><select name="lang" aria-label="Språk / Language" onchange="this.form.submit()" style="width:100%">{% for c, flag, name in langs %}<option value="{{ c }}"{% if c == lang %} selected{% endif %}>{{ flag }} {{ name }}</option>{% endfor %}</select></form>{% endif %}</div>
   </aside>
   <div class="scrim" id="scrim"></div>
   <div class="main">

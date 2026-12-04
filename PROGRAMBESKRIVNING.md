@@ -567,6 +567,10 @@ Se ANDRINGAR_2.81.md: fasta avläsningar (seqtest.py, 20/40/80 pass), order_hash
 - **Timme för timme** (`fatigue.session_hours`) använder från 2.90 regelns kostnad och samma urval som `sessions.session_table`, så summan blir densamma som sessionens väntade kostnad. Fokuspunkten för sessionslängd använder fortfarande den försiktiga kostnaden (7.2).
 - **GG-spärren** (`ggguard.py`): programmet vägrar starta när GG körs och stänger sig – även arbetsprocesserna – om GG startas (webb, nattkörning och kommandorad).
 
+### 7.6 Språk (`i18n.py`, 2.91)
+- Utdata översätts efter att de skapats (Flask `after_request` för HTML/JSON/Markdown, `dataexport` för textfilerna i zippen). Segmentets tal, kort, hand-id, positioner och solverns namn ersätts med platshållare {0}, {1} … före uppslaget och sätts tillbaka oförändrade.
+- Katalog per språk i `plo_leak/lang/<kod>.json`. Svenska är källan och översätts inte.
+
 ## 8. Nattberäkningar
 
 ### 8.1 v1 (`night.py`)

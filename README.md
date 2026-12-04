@@ -2,6 +2,10 @@
 
 > **Granskning:** `PROGRAMBESKRIVNING.md` beskriver alla delar av programmet och exakt hur varje uträkning görs.
 
+## Version 2.91 – språkpaket
+
+- Sex språk (svenska, engelska, tyska, spanska, franska, nederländska) – väljs i menyn, allt följer valet. Se ANDRINGAR_2.91.md.
+
 ## Version 2.90 – preflop mot solvern per session, GG-spärren aktiv
 
 - Nytt: preflop mot solvern per session (per läge, avvikelser, blandning per handgrupp, per vecka). Bordet i sessionsfilen i spelordning. Timme för timme summerar som tabellen per regel. GG-spärren aktiv igen. Se ANDRINGAR_2.90.md.

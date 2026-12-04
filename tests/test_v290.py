@@ -160,7 +160,7 @@ def test_hour_table_sums_to_session_cost_on_real_hands():
 
 def test_version():
     import plo_leak
-    assert plo_leak.__version__ == "2.90"
+    assert tuple(int(x) for x in plo_leak.__version__.split(".")) >= (2, 90)
 
 
 

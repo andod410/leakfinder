@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import sys
+import json
 
 import argparse
 from datetime import datetime
@@ -80,6 +81,78 @@ def _gzip(resp):
     except Exception:
         pass
     return resp
+
+
+_LANG_SEEN = {"mtime": None}
+
+
+def _sync_lang():
+    """2.91: språket står i programmets inställningar (nyckeln "lang"); läses om när filen ändrats."""
+    from . import i18n
+    try:
+        from .watch import load_settings, settings_path
+        db = get_db()
+        p = settings_path(db)
+        mt = p.stat().st_mtime if p.is_file() else 0
+        if mt != _LANG_SEEN["mtime"]:
+            _LANG_SEEN["mtime"] = mt
+            i18n.set_lang(load_settings(db).get("lang") or i18n.DEFAULT)
+    except Exception:
+        pass
+    return i18n.get_lang()
+
+
+@app.after_request
+def _lang_out(resp):
+    """2.91: allt som visas följer språkvalet – HTML (med inbäddad JavaScript), JSON till sidorna och text/Markdown
+    (sessionsfilen). Svenska = ingen ändring. Flask kör after_request i omvänd ordning: positionsbytet (HJ → UTG)
+    först, sedan detta, sist gzip. Nedladdade datafiler (JSON som bilaga) rörs inte."""
+    from . import i18n
+    code = _sync_lang()
+    if (code == i18n.DEFAULT and i18n.COLLECT is None) or resp.direct_passthrough:
+        return resp
+    ct = (resp.mimetype or "")
+    if ct not in ("text/html", "application/json", "text/markdown", "text/plain"):
+        return resp
+    if ct == "application/json" and "attachment" in (resp.headers.get("Content-Disposition") or ""):
+        return resp   # dataexport: värdena ska vara desamma som i CSV-filerna
+    try:
+        body = resp.get_data(as_text=True)
+        if ct == "text/html":
+            new = i18n.translate_html(body, code)
+        elif ct == "application/json":
+            new = json.dumps(i18n.translate_json(json.loads(body), code), ensure_ascii=False)
+        else:
+            new = i18n.translate_md(body, code)
+        if new != body:
+            resp.set_data(new)
+    except Exception:
+        pass
+    return resp
+
+
+@app.post("/sprak")
+def set_language():
+    """2.91: byt språk (sparas i programmets inställningar)."""
+    from flask import redirect
+    from . import i18n
+    from .watch import save_settings
+    code = request.form.get("lang") or i18n.DEFAULT
+    code = i18n.set_lang(code)
+    try:
+        save_settings(get_db(), lang=code)
+    except Exception:
+        pass
+    try:
+        from .watch import settings_path
+        p = settings_path(get_db())
+        _LANG_SEEN["mtime"] = p.stat().st_mtime if p.is_file() else 0
+    except Exception:
+        pass
+    back = request.form.get("back") or "/"
+    if not back.startswith("/") or back.startswith("//"):
+        back = "/"
+    return redirect(back)
 
 
 @app.after_request
@@ -363,7 +436,9 @@ def _last_vid():
 def shell(page: str, title: str, vid: str | None = None, status: int = 200, **ctx):
     """En sida i programmets gränssnitt: sidomeny, urvalslist och innehåll."""
     from .report import _template
-    base = {"app_version": __version__, "page": page, "page_title": title, "vid": vid}
+    from . import i18n as _i18n
+    base = {"app_version": __version__, "page": page, "page_title": title, "vid": vid,
+            "langs": _i18n.LANGS, "lang": _sync_lang(), "back_url": request.full_path.rstrip("?") if request else "/"}
     nav = vid or _last_vid()
     V = _view(nav) if nav else None
     if V is not None:

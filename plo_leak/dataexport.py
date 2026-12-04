@@ -23,13 +23,13 @@ Inga spelarnamn finns med. bb = big blinds. "vs_fold_bb" = resultat (all-in EV, 
 folda i just det beslutet; tomt = du foldade.
 
 hands.csv – en rad per hand
-  hand_id, time, session (nr i tidsordning), stake, cards (4/5/6), players, table (vanligt/rush), straddle (1 = någon
+  hand_id, time, session (nr i tidsordning), stake, cards (4/5/6), players, table (`vanligt`/`rush`), straddle (1 = någon
   straddlade; sådana händer finns inte i solvern – från 2.83), pos (UTG, CO, BTN, SB,
   BB – 5-max; UTG hette HJ i exporter före 2.74),
   hole, nut_n (antal nöt-egenskaper), nut (vilka), struct (undergrupp: trippelsuited …), start_bucket,
   net_bb, ev_bb (all-in EV; GG:s EV Cashout ingår inte i ev men i net/money), money, ev_money, rake_bb, pot_bb, vpip, allin_street, allin_eq,
   showdown, won, fold_street, final_hand (handens slutliga styrka om bordet gick ut),
-  last_aggressor (hero/annan/ingen), put_in_calls_bb, put_in_bets_bb, hands_per_hour_now (dina händer per timme
+  last_aggressor (`hero`/`annan`/`ingen`), put_in_calls_bb, put_in_bets_bb, hands_per_hour_now (dina händer per timme
   runt handen, ±15 min – mått på hur många bord du spelade)
 preflop.csv – en rad per preflop-beslut
   hand_id, spot (situation), pos, action, vs_fold_bb, first (1 = första beslutet i situationen),
@@ -38,10 +38,10 @@ turn_calls.csv – syner mot en bet på turn: hand_id, strength, vs_fold_bb, riv
 river.csv – beslut mot en bet på river: hand_id, bet_size, strength, action, vs_fold_bb
 postflop.csv – en rad per beslut du tog på flop, turn och river:
   hand_id, street, players (kvar i handen), ip (1 = sist att agera), pfa (1 = du höjde sist preflop),
-  pot_bb (potten när gatan började), spr (effektiv stack / pott), facing (ingen/bet/raise), facing_pct
+  pot_bb (potten när gatan började), spr (effektiv stack / pott), facing (`ingen`/`bet`/`raise`), facing_pct
   (att syna delat med potten INKLUSIVE betten, i %: en pottstor bet ger 50; det du behöver vinna = x/(100+x),
-  33 % mot en pottstor bet), action (check/bet/call/raise/fold), size_pct (din bet/höjning i % av potten),
-  hand (din bästa hand just då), flush_draw (ja/nöt), board_paired, board_suits, prev_aggressor (vem som
+  33 % mot en pottstor bet), action (`check`/`bet`/`call`/`raise`/`fold`), size_pct (din bet/höjning i % av potten),
+  hand (din bästa hand just då), flush_draw (`ja`/`nöt`), board_paired, board_suits, prev_aggressor (vem som
   bettade/höjde sist på förra gatan), order (ditt 1:a, 2:a … beslut på gatan), hero_in_bb (det du lagt i
   potten före beslutet), to_call_bb, from_here_bb (handens resultat räknat från beslutet: all-in EV + det du
   redan lagt i; att folda ger 0, så mot en bet är from_here_bb exakt skillnaden mot fold), villain_hand
@@ -51,7 +51,7 @@ postflop.csv – en rad per beslut du tog på flop, turn och river:
   (6 i PLO6, dina kort borttagna ur leken) som slår din hand på bordet, lika räknas som halv (2.81: se beat_strict
   = strikt bättre och tie_frac = delar, sist i raden) – jämförbar mellan bord;
   INTE motståndarens range, mot den som synat eller bettat är andelen oftast högre), straight_outs (flop/turn: kort kvar som ger
-  dig en stege, 0 = inget stegdrag eller redan stege), pot_type (limp / enkel höjning / 3-bet / 4-bet+), hero_pos,
+  dig en stege, 0 = inget stegdrag eller redan stege), pot_type (`limp` / `enkel höjning` / `3-bet` / `4-bet+`), hero_pos,
   facing_allin (1 = betten/höjningen du möter är all-in, så du kan bara syna eller folda; tomt = du mötte ingen bet),
   hero_allin (1 = ditt beslut satte dig all-in), eff_stack_bb (effektiv stack i bb just före beslutet: det minsta av
   ditt och den största motståndarens kvarvarande), made_frac (handstyrka just nu på alla gator: andel slumpade
@@ -59,7 +59,7 @@ postflop.csv – en rad per beslut du tog på flop, turn och river:
   på flop/turn med den, inte bara med handkategorin), from_here_pot (from_here_bb delat med potten vid beslutet –
   jämför handlingar i potter av olika storlek med den, inte med bb), board (bordskorten vid beslutet, t.ex. "Ks 8d 3c 2h"),
   board_type (floppens struktur: parat / monotont / högt torrt / högt sammanhängande / lågt sammanhängande / mellan/övrigt),
-  set_rank (topp / mellan / botten när du har set på oparat bord, annars tomt), pot_at_decision_bb, pot_after_call_bb,
+  set_rank (`topp` / `mellan` / `botten` när du har set på oparat bord, annars tomt), pot_at_decision_bb, pot_after_call_bb,
   spr_after_call, draw_outs, nut_outs, raw_amount_bb (råbelopp för syn/bet), effective_risk_bb (det som faktiskt kan
   synas/förloras), uncalled_return_bb (= unmatched_bb, behålls för äldre skript), effective_bet_pct, draw_calc_status,
   unmatched_bb (2.73: den del av råbeloppet som inte kan matchas – vid syn det du mötte utöver din stack, vid bet det
@@ -258,6 +258,7 @@ def build_zip(st, rules_doc, sel_text: str = "", version: str = "", db=None, her
                                      indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)).encode("utf-8")
     files["LÄS_MIG.txt"] = README.format(sel=sel_text or "hela urvalet", created=datetime.now().strftime("%Y-%m-%d %H:%M"),
                                          version=version).encode("utf-8")
+    _translate_files(files)
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for name, data in files.items():
@@ -282,7 +283,7 @@ OUTS: draw_outs = unika kort som ger stege/färg nästa gata; nut_outs = kort d�
   made_hand_not_evaluated / river / light_export / not_computed. Tomt outsfält är aldrig samma sak som noll.
 POSITION: players = kvar i potten inkl. all-in; ip = sist bland dem som kan agera.
 TIMLÖN: hourly_summary.csv = samma beräkning som appens Timlön-vy. Nivåtimmar överlappar i pass med flera nivåer
-  (mixed_stakes=1, rad 'overlap') och får inte summeras. Rakeback ingår inte (rakeback=exkluderad).
+  (mixed_stakes=1, rad 'overlap') och får inte summeras. Rakeback ingår inte (`rakeback=exkluderad`).
 REGLER: riktlinjer är frysta 2026-11-13. Bara händer efter frysdatum räknas som oberoende test (framåttest i rules.json /
   appen). Allt före frysdatum är historiskt underlag, inte bekräftelse.
 RIVER-COACH: hypotes från selekterade showdownhänder, inte strategifacit. Bets räknas på effektiv risk.
@@ -351,3 +352,23 @@ def stakes_csv(S) -> bytes:
     rows = [[x["stake"], x["hands"], _f(x["ev100"], 2), _f(x["se100"], 2), _f(x.get("raw100", x["ev100"]), 2), _f(x["vpip"], 1),
              _f(x["rake100"], 2), x.get("verdict", "")] for x in (S or {}).get("rows", [])]
     return _csv(rows, ["stake", "hands", "ev_bb100_utan_regelbrott", "se_bb100", "ev_bb100", "vpip_pct", "rake_bb100", "verdict"])
+
+
+def _translate_files(files: dict) -> dict:
+    """2.91: bara texterna (LÄS_MIG, METOD, sessionsfiler .md) följer språkvalet – aldrig handhistorik, CSV eller JSON.
+    En fil som inte går att översätta behålls på svenska (försvinner aldrig)."""
+    from . import i18n
+    if i18n.get_lang() == i18n.DEFAULT and i18n.COLLECT is None:
+        return files
+    for name in list(files):
+        base = name.rsplit("/", 1)[-1]
+        if not (base == "LÄS_MIG.txt" or base.startswith("METOD") or base.endswith(".md")):
+            continue
+        try:
+            data = i18n.translate_md(files[name].decode("utf-8")).encode("utf-8")
+        except Exception:
+            continue
+        new = name[:-len(base)] + i18n.tr(base) if base == "LÄS_MIG.txt" else name
+        del files[name]
+        files[new] = data
+    return files

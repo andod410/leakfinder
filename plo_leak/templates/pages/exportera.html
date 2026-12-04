@@ -47,7 +47,7 @@
 </div>
 {% endif %}
 <form class="panel cta" method="post" action="/exportera/allt" style="max-width:820px;margin-bottom:14px" onsubmit="this.querySelector('button').textContent='Exporterar …'">
-  <div><b>📦 Exportera hela databasen</b><div class="note" style="margin:4px 0 0">Alla händer (alla varianter, hela perioden) i en zip-fil i programmets exportmapp ({{ own_dir }}). Bra som säkerhetskopia och för analyser med Claude.</div></div>
+  <div><b>📦 Exportera hela databasen</b><div class="note" style="margin:4px 0 0">Alla händer (alla varianter, hela perioden) i en zip-fil i programmets exportmapp (<code>{{ own_dir }}</code>). Bra som säkerhetskopia och för analyser med Claude.</div></div>
   <button class="btn" type="submit">Exportera allt</button>
 </form>
 <form class="panel" method="post" action="/exportera" autocomplete="off" style="max-width:820px" onsubmit="this.querySelector('button[type=submit]').textContent='Exporterar …'">
